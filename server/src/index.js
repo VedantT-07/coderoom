@@ -20,6 +20,34 @@ const io = new Server(server, {
 // Temporary room storage
 const rooms = new Map();
 
+function getRoomUsers(roomId) {
+  const socketIds =
+    io.sockets.adapter.rooms.get(roomId) ?? new Set();
+
+  return [...socketIds]
+    .map((id) => {
+      const client = io.sockets.sockets.get(id);
+
+      if (!client) return null;
+
+      return {
+        id: client.id,
+        username: client.data.username,
+      };
+    })
+    .filter(Boolean);
+}
+
+function emitRoomUsers(roomId) {
+  const users = getRoomUsers(roomId);
+
+  io.to(roomId).emit("room-users", users);
+
+  io.to(roomId).emit("user-count", {
+    count: users.length,
+  });
+}
+
 app.get("/", (req, res) => {
   res.send("CodeRoom server is working!");
 });
@@ -29,12 +57,17 @@ io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
   // JOIN ROOM
-  socket.on("join-room", (roomId) => {
+  socket.on("join-room", (data) => {
+    const { roomId, username } = data ?? {};
+
     if (
       typeof roomId !== "string" ||
-      !/^[a-zA-Z0-9_-]{1,50}$/.test(roomId)
+      !/^[a-zA-Z0-9_-]{1,50}$/.test(roomId) ||
+      typeof username !== "string" ||
+      !username.trim() ||
+      username.trim().length > 24
     ) {
-      socket.emit("room-error", "Invalid room ID");
+      socket.emit("room-error", "Invalid room ID or username");
       return;
     }
 
@@ -42,14 +75,13 @@ io.on("connection", (socket) => {
 
     if (previousRoom) {
       socket.leave(previousRoom);
-
-      io.to(previousRoom).emit("user-count", {
-        count: io.sockets.adapter.rooms.get(previousRoom)?.size ?? 0,
-      });
+      emitRoomUsers(previousRoom);
     }
 
-    socket.join(roomId);
+    socket.data.username = username.trim();
     socket.data.roomId = roomId;
+
+    socket.join(roomId);
 
     if (!rooms.has(roomId)) {
       rooms.set(roomId, {
@@ -60,12 +92,13 @@ io.on("connection", (socket) => {
 
     socket.emit("room-state", rooms.get(roomId));
 
-    io.to(roomId).emit("user-count", {
-      count: io.sockets.adapter.rooms.get(roomId)?.size ?? 0,
-    });
+    emitRoomUsers(roomId);
 
-    console.log(`${socket.id} joined room ${roomId}`);
+    console.log(
+      `${socket.data.username} joined room ${roomId}`
+    );
   });
+
 
   // CODE CHANGE
   socket.on("code-change", (newCode) => {
@@ -115,14 +148,14 @@ io.on("connection", (socket) => {
     const roomId = socket.data.roomId;
 
     if (roomId) {
-      const count =
-        io.sockets.adapter.rooms.get(roomId)?.size ?? 0;
-
-      io.to(roomId).emit("user-count", { count });
+      emitRoomUsers(roomId);
     }
 
-    console.log("User disconnected:", socket.id);
+    console.log(
+      `${socket.data.username || "Unknown user"} disconnected`
+    );
   });
+
 });
 
 server.listen(5000, "127.0.0.1", () => {

@@ -6,10 +6,10 @@ const socket = io("http://127.0.0.1:5000", {
   autoConnect: false,
 });
 
-function Room({ roomId }) {
+function Room({ roomId, username }) {
   const [code, setCode] = useState("// Start coding here...");
   const [language, setLanguage] = useState("javascript");
-  const [userCount, setUserCount] = useState(0);
+  const [participants, setParticipants] = useState([]);
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
@@ -17,7 +17,7 @@ function Room({ roomId }) {
 
     socket.on("connect", () => {
       setConnected(true);
-      socket.emit("join-room", roomId);
+      socket.emit("join-room", { roomId, username });
     });
 
     socket.on("disconnect", () => {
@@ -33,8 +33,8 @@ function Room({ roomId }) {
       setCode(newCode);
     });
 
-    socket.on("user-count", (data) => {
-      setUserCount(data.count);
+    socket.on("room-users", (users) => {
+      setParticipants(users);
     });
     socket.on("language-update", (newLanguage) => {
         setLanguage(newLanguage);
@@ -44,7 +44,7 @@ function Room({ roomId }) {
       socket.off("disconnect");
       socket.off("room-state");
       socket.off("code-update");
-      socket.off("user-count");
+      socket.off("room-users");
       socket.off("language-update");
       socket.disconnect();
     };
@@ -61,9 +61,25 @@ function Room({ roomId }) {
 
       <p>
         {connected ? "Connected" : "Connecting..."}
-        {" | "}
-        Participants: {userCount}
       </p>
+
+      <div className="participants">
+        <h3>Participants ({participants.length})</h3>
+
+        {participants.map((participant) => (
+          <div key={participant.id} className="participant">
+            <span className="avatar">
+              {participant.username.charAt(0).toUpperCase()}
+            </span>
+
+            <span>{participant.username}</span>
+
+            {participant.id === socket.id && (
+              <small>(You)</small>
+            )}
+          </div>
+        ))}
+      </div>
 
       <select
         value={language}

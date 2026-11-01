@@ -1,28 +1,40 @@
 import { useState } from "react";
 
 function Home({ onJoin }) {
+  const [username, setUsername] = useState("");
   const [roomId, setRoomId] = useState("");
+
+  const handleJoin = (id) => {
+    const name = username.trim();
+
+    if (!name) {
+      alert("Please enter your name");
+      return;
+    }
+
+    onJoin(id, name);
+  };
 
   const createRoom = () => {
     const newRoomId = Math.random()
       .toString(36)
       .substring(2, 9);
 
-    onJoin(newRoomId);
-  };
-
-  const joinRoom = () => {
-    if (!roomId.trim()) return;
-    onJoin(roomId.trim());
+    handleJoin(newRoomId);
   };
 
   return (
     <div className="home">
       <h1>CodeRoom</h1>
+      <p>A shared space to code together.</p>
 
-      <p>
-        A shared space to code together.
-      </p>
+      <input
+        type="text"
+        placeholder="Enter your name"
+        value={username}
+        maxLength={24}
+        onChange={(e) => setUsername(e.target.value)}
+      />
 
       <button onClick={createRoom}>
         Create a Room
@@ -36,7 +48,7 @@ function Home({ onJoin }) {
           onChange={(e) => setRoomId(e.target.value)}
         />
 
-        <button onClick={joinRoom}>
+        <button onClick={() => handleJoin(roomId)}>
           Join Room
         </button>
       </div>
