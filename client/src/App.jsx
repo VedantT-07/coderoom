@@ -43,11 +43,11 @@ function RoomPage() {
 
   if (!username) {
     return (
-      <div className="home">
+      <div className="home room-join-screen">
         <h1>Join CodeRoom</h1>
         <p>Enter your name to join room {roomId}</p>
 
-        <form onSubmit={joinWithName}>
+        <form className="room-join-form" onSubmit={joinWithName}>
           <input
             placeholder="Your name"
             maxLength={24}

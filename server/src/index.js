@@ -12,7 +12,7 @@ app.use(express.json());
 
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:5173",
+    origin: true,
     methods: ["GET", "POST"],
   },
 });
@@ -158,6 +158,6 @@ io.on("connection", (socket) => {
 
 });
 
-server.listen(5000, "127.0.0.1", () => {
+server.listen(5000, "0.0.0.0", () => {
   console.log("CodeRoom server running on port 5000");
 });
